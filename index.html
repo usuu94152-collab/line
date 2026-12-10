@@ -532,18 +532,20 @@ $('snd').addEventListener('click',()=>{save.sound=!save.sound;store();sndUI();to
 let dl=null;
 try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
 let expBlob=null,expName='',expAscii='';
-const svgImg=(inner,W,H)=>new Promise((res,rej)=>{
-  const s=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${inner}</svg>`;
+const K=2; // A4 300dpi (2480×3508)
+const svgImg=(inner,W,H,pw,ph)=>new Promise((res,rej)=>{
+  const s=`<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${Math.round(pw)}" height="${Math.round(ph)}">${inner}</svg>`;
   const img=new Image();img.onload=()=>res(img);img.onerror=rej;
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 });
-const fitDraw=(ctx,img,W,H,x,y,w,h)=>{const s=Math.min(w/W,h/H),dw=W*s,dh=H*s;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)};
+// 종이 그림을 놓일 크기 그대로 그려서 흐려지지 않게
+async function drawSvg(ctx,inner,W,H,x,y,w,h){const s=Math.min(w/W,h/H),dw=W*s,dh=H*s,img=await svgImg(inner,W,H,dw*K,dh*K);ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function today(){const d=new Date();return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`}
 async function makeImage(mode){
   try{await document.fonts.load('40px Jua')}catch(e){}
   const C=CATS[save.c],L=curL(),land=mode==='mine'&&!portrait;
   const cw=land?1754:1240,ch=land?1240:1754;
-  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const ctx=cv.getContext('2d');
+  const cv=document.createElement('canvas');cv.width=cw*K;cv.height=ch*K;const ctx=cv.getContext('2d');ctx.scale(K,K);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,cw,ch);
   ctx.fillStyle=INK;ctx.textBaseline='alphabetic';
   ctx.font='64px Jua, sans-serif';ctx.fillText('선 따라 가기',64,112);
@@ -558,13 +560,13 @@ async function makeImage(mode){
   if(mode==='mine'){
     const c=svg.cloneNode(true);c.querySelector('#mark')?.remove();c.querySelector('#fx')?.remove();
     c.querySelectorAll('.bob,.hop,.pulse,.shake').forEach(n=>n.removeAttribute('class'));
-    const img=await svgImg(c.innerHTML,lay.W,lay.H);fitDraw(ctx,img,lay.W,lay.H,pad,top,cw-pad*2,ch-top-pad);
+    await drawSvg(ctx,c.innerHTML,lay.W,lay.H,pad,top,cw-pad*2,ch-top-pad);
   }else{
     const idx=mode==='four'?[0,1,2,3].map(k=>(save.i+k)%C.lv.length):[save.i];
     const cells=idx.length===1?[[pad,top,cw-pad*2,ch-top-pad]]:[0,1,2,3].map(k=>{const w=(cw-pad*2-30)/2,h=(ch-top-pad-30)/2;return [pad+(k%2)*(w+30),top+Math.floor(k/2)*(h+30),w,h]});
     for(let k=0;k<idx.length;k++){
-      const [x,y,w,h]=cells[k],l=layout(C.lv[idx[k]],w<h,w/h),img=await svgImg(markup(l,true),l.W,l.H);
-      fitDraw(ctx,img,l.W,l.H,x,y,w,h);
+      const [x,y,w,h]=cells[k],l=layout(C.lv[idx[k]],w<h,w/h);
+      await drawSvg(ctx,markup(l,true),l.W,l.H,x,y,w,h);
     }
   }
   expName=`선따라가기_${mode==='four'?C.nm+'_묶음':C.nm+'_'+(L.kind==='glyph'?L.ch:L.nm).replace(/\s+/g,'')}${mode==='mine'?'_내그림':''}.png`;
