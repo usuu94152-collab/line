@@ -188,7 +188,7 @@ star:()=>`<path d="M0 -14L4 -4L14 0L4 4L0 14L-4 4L-14 0L-4 -4Z" fill="#ffe680" s
 const arc=(cx,cy,rx,ry,a0,a1)=>{const n=Math.max(2,Math.ceil(Math.abs(a1-a0)/5)),o=[];for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n)*Math.PI/180;o.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)])}return o};
 const ln=(...parts)=>({pts:parts.flatMap(q=>typeof q[0]==='number'?[q]:q)});
 const cv=(...pts)=>({pts,c:1});
-const glyphs=(list,names,ask)=>list.map((strokes,i)=>({kind:'glyph',ch:names[i][0],nm:names[i][1],ask:ask(names[i]),strokes}));
+const glyphs=(list,names,ask,low)=>list.map((strokes,i)=>({kind:'glyph',ch:names[i][0],nm:names[i][1],ask:ask(names[i]),strokes,low}));
 
 const NUM=glyphs([
  [ln(arc(50,50,34,48,-90,-450))],
@@ -232,7 +232,41 @@ const ABC=glyphs([
  [ln([18,0],[50,50]),ln([82,0],[50,50],[50,100])],
  [ln([18,0],[82,0],[18,100],[82,100])]
 ],'A에이 B비 C씨 D디 E이 F에프 G지 H에이치 I아이 J제이 K케이 L엘 M엠 N엔 O오 P피 Q큐 R알 S에스 T티 U유 V브이 W더블유 X엑스 Y와이 Z제트'.split(' ').map(w=>[w[0],w.slice(1)]),
- n=>`알파벳 ${n[0]} (${n[1]}) · 1번 초록 점부터 차례로 따라 써요`);
+ n=>`대문자 ${n[0]} (${n[1]}) · 1번 초록 점부터 차례로 따라 써요`);
+
+// 소문자: 영어 공책 4줄 (윗줄 0 · 가운데 점선 42 · 밑줄 100 · 아랫줄 130)
+const dot=x=>ln([x,10],[x,19]);
+const bowl=(cx,rx=26)=>ln(arc(cx,71,rx,29,-30,-390));
+const hump=(x0,x1)=>ln([x0,62],arc((x0+x1)/2,62,(x1-x0)/2,20,180,360),[x1,100]);
+const LOW=glyphs([
+ [bowl(46),ln([72,42],[72,100])],
+ [ln([24,0],[24,100]),ln(arc(50,71,26,29,180,540))],
+ [ln(arc(52,71,28,29,-35,-325))],
+ [bowl(48),ln([74,0],[74,100])],
+ [ln([24,71],[78,71],arc(51,71,27,29,0,-320))],
+ [ln(arc(62,20,16,18,-30,-180),[46,100]),ln([28,42],[68,42])],
+ [bowl(48),ln([74,42],[74,112],arc(52,112,22,18,0,160))],
+ [ln([24,0],[24,100]),hump(24,72)],
+ [ln([50,42],[50,100]),dot(50)],
+ [ln([58,42],[58,112],arc(38,112,20,18,0,160)),dot(58)],
+ [ln([24,0],[24,100]),ln([70,42],[24,78]),ln([40,66],[74,100])],
+ [ln([50,0],[50,100])],
+ [ln([14,42],[14,100]),hump(14,50),hump(50,86)],
+ [ln([24,42],[24,100]),hump(24,72)],
+ [ln(arc(50,71,27,29,-90,-450))],
+ [ln([24,42],[24,130]),ln(arc(50,71,26,29,180,540))],
+ [bowl(48),ln([74,42],[74,130])],
+ [ln([30,42],[30,100]),ln([30,64],arc(52,64,22,22,180,300))],
+ [ln(arc(50,56,22,14,-25,-270),arc(50,85,24,15,-90,155))],
+ [ln([46,8],[46,86],arc(60,86,14,14,180,80)),ln([28,42],[68,42])],
+ [ln([24,42],[24,76],arc(48,76,24,24,180,0),[72,42]),ln([72,42],[72,100])],
+ [ln([16,42],[50,100],[84,42])],
+ [ln([6,42],[26,100],[50,52],[74,100],[94,42])],
+ [ln([20,42],[80,100]),ln([80,42],[20,100])],
+ [ln([18,42],[50,96]),ln([82,42],[36,130])],
+ [ln([20,42],[80,42],[20,100],[80,100])]
+],'a에이 b비 c씨 d디 e이 f에프 g지 h에이치 i아이 j제이 k케이 l엘 m엠 n엔 o오 p피 q큐 r알 s에스 t티 u유 v브이 w더블유 x엑스 y와이 z제트'.split(' ').map(w=>[w[0],w.slice(1)]),
+ n=>`소문자 ${n[0]} (${n[1]}) · 4줄 칸에 맞춰 1번 초록 점부터 따라 써요`,true);
 
 const KOR=glyphs([
  [ln([14,12],[82,12],[80,52],[62,98])],
@@ -284,7 +318,7 @@ const PIC=[
   pts:[[250,680],[700,690],[1000,620],[1040,400],[960,180],[600,120],[300,180],[250,360],[400,470],[650,440]]}
 ].map((L,i)=>({kind:'pic',nm:'그림 '+(i+1),ask:L.ask,deco:L.deco,strokes:[{pts:L.pts,c:1,from:L.from,to:L.to,a:L.a,b:L.b,sc:1}]}));
 
-const CATS=[{id:'line',nm:'선 긋기',lv:LINE},{id:'pic',nm:'그림 길',lv:PIC},{id:'num',nm:'숫자',lv:NUM},{id:'abc',nm:'알파벳',lv:ABC},{id:'kor',nm:'한글',lv:KOR}];
+const CATS=[{id:'line',nm:'선 긋기',lv:LINE},{id:'pic',nm:'그림 길',lv:PIC},{id:'num',nm:'숫자',lv:NUM},{id:'abc',nm:'대문자',lv:ABC},{id:'low',nm:'소문자',lv:LOW},{id:'kor',nm:'한글',lv:KOR}];
 const HALF={pic:[62,48,34],line:[50,40,30],glyph:[8.5,6.8,5.2]};
 const WN=['넓게','보통','좁게'];
 const COLORS=['#ff5a4e','#ff9f1c','#3fbf5f','#2f8cff','#9b5de5','#ff6fb5'];
@@ -294,7 +328,9 @@ let save={stars:{},color:0,w:0,sound:true,c:0,i:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem('line-trace-v1')||'{}'))}catch(e){}
 // 예전 판(그림 길 0~4)의 별 옮기기
 for(const k of Object.keys(save.stars))if(/^\d+$/.test(k)){save.stars['pic'+k]=Math.max(save.stars['pic'+k]||0,save.stars[k]);delete save.stars[k]}
-if(!CATS[save.c]||!CATS[save.c].lv[save.i]){save.c=0;save.i=0}
+// 묶음은 이름(cid)으로 기억: 예전 판은 순서 번호만 저장했음
+{const OLD=['line','pic','num','abc','kor'],ci=CATS.findIndex(c=>c.id===(save.cid||OLD[save.c]));save.c=ci<0?0:ci}
+if(!CATS[save.c].lv[save.i])save.i=0;
 const store=()=>{try{localStorage.setItem('line-trace-v1',JSON.stringify(save))}catch(e){}};
 const curL=()=>CATS[save.c].lv[save.i];
 const key=(c,i)=>CATS[c].id+i;
@@ -325,10 +361,11 @@ function layout(L,pt,asp){
   let W=pt?800:1200,H=pt?1200:800,s=1,map;
   if(L.kind!=='pic'&&asp){asp=Math.max(.5,Math.min(2,asp));if(asp>=1){W=1200;H=Math.round(1200/asp)}else{H=1200;W=Math.round(1200*asp)}}
   if(L.kind==='pic')map=([x,y])=>pt?[y,x]:[x,y];
-  else{const b=L.kind==='glyph'?[-18,-16,136,132]:[0,0,1000,700];s=Math.min((W-40)/b[2],(H-40)/b[3]);
+  else{const b=L.kind!=='glyph'?[0,0,1000,700]:L.low?[-18,-14,136,158]:[-18,-16,136,132];s=Math.min((W-40)/b[2],(H-40)/b[3]);
     const ox=(W-b[2]*s)/2-b[0]*s,oy=(H-b[3]*s)/2-b[1]*s;map=([x,y])=>[ox+x*s,oy+y*s]}
   return {L,W,H,s,half:HALF[L.kind][save.w]*s,
     st:L.strokes.map(t=>({S:trace(t.pts.map(map),t.c),from:t.from,to:t.to,a:t.a&&map(t.a),b:t.b&&map(t.b),sc:(t.sc||1)*s})),
+    rules:L.low?[0,42,100,130].map(y=>map([0,y])[1]):[],
     deco:(L.deco||[]).map(([art,x,y,sc])=>{const [X,Y]=map([x,y]);return {art,X,Y,sc:sc*s}})};
 }
 const tang=(S,i)=>{const a=S[Math.max(0,i-2)],b=S[Math.min(S.length-1,i+2)];return Math.atan2(b[1]-a[1],b[0]-a[0])};
@@ -341,19 +378,27 @@ function markup(lay,sheet){
   const {W,H,half,L,st}=lay;
   // 처음과 끝이 만나는 동그라미는 닫힌 길로 그려 이음매를 없앰
   const closed=t=>{const S=t.S,n=S.length;return Math.hypot(S[0][0]-S[n-1][0],S[0][1]-S[n-1][1])<3};
-  const ds=st.map(t=>dPath(t.S)),dc=st.map((t,k)=>closed(t)?ds[k]+'Z':ds[k]),dw=st.map((t,k)=>{const S=t.S,n=S.length;return closed(t)?dc[k]:dPath([ext(S[0],S[1]),...S,ext(S[n-1],S[n-2])])});
+  // i·j의 점처럼 아주 짧은 획은 끝을 둥글게 막아 점 모양으로
+  const short=t=>t.S.length*4<half*2.2,cap=t=>short(t)?' stroke-linecap="round"':'';
+  const ds=st.map(t=>dPath(t.S)),dc=st.map((t,k)=>closed(t)?ds[k]+'Z':ds[k]),dw=st.map((t,k)=>{const S=t.S,n=S.length;return closed(t)||short(t)?dc[k]:dPath([ext(S[0],S[1]),...S,ext(S[n-1],S[n-2])])});
   let m=`<g stroke-linejoin="round"><rect x="4" y="4" width="${W-8}" height="${H-8}" rx="34" fill="#fffdf7" stroke="${INK}" stroke-width="5"/>`;
+  // 영어 공책 줄: 윗줄·아랫줄 연파랑, 가운데 점선, 밑줄 빨강
+  m+=lay.rules.map((y,k)=>`<path d="M30 ${y.toFixed(1)}H${W-30}" fill="none" stroke="${k===2?'#ff8f84':'#9cc4ee'}" stroke-width="${k===2?5:4}"${k===1?' stroke-dasharray="14 12"':''}/>`).join('');
   m+=lay.deco.map(d=>artAt(d.art,d.X,d.Y,d.sc)).join('');
-  m+=dc.map(d=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${(half*2+10).toFixed(1)}"/>`).join('');
-  m+=dw.map(d=>`<path d="${d}" fill="none" stroke="#fffdf7" stroke-width="${(half*2).toFixed(1)}"/>`).join('');
-  if(!sheet)m+=st.map((t,k)=>`<path id="prog${k}" d="M0 0" fill="none" stroke="#fff1b8" stroke-width="${(half*2).toFixed(1)}"/>`).join('');
+  m+=dc.map((d,k)=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${(half*2+10).toFixed(1)}"${cap(st[k])}/>`).join('');
+  m+=dw.map((d,k)=>`<path d="${d}" fill="none" stroke="#fffdf7" stroke-width="${(half*2).toFixed(1)}"${cap(st[k])}/>`).join('');
+  if(!sheet)m+=st.map((t,k)=>`<path id="prog${k}" d="M0 0" fill="none" stroke="#fff1b8" stroke-width="${(half*2).toFixed(1)}"${cap(t)}/>`).join('');
   if(sheet||save.w<2)m+=ds.map(d=>`<path d="${d}" fill="none" stroke="#c9bfae" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/>`).join('');
   m+='</g>';
   if(L.kind==='glyph'){
-    m+=st.map((t,k)=>{const S=t.S,a=tang(S,0),r=half+26;let x=S[0][0]-Math.cos(a)*r,y=S[0][1]-Math.sin(a)*r;
+    // 번호는 시작점 뒤쪽에 두되, 다른 획 위에 겹치면 옆쪽으로 옮김
+    const clear=(x,y,me)=>st.every(o=>o===me||o.S.every(q=>Math.hypot(q[0]-x,q[1]-y)>half+16));
+    m+=st.map((t,k)=>{const S=t.S,a=tang(S,0),r=half+26;
+      const cand=[a+Math.PI,a+Math.PI*1.5,a+Math.PI/2,a+Math.PI*1.25,a+Math.PI*.75].map(b=>[S[0][0]+Math.cos(b)*r,S[0][1]+Math.sin(b)*r]);
+      let [x,y]=cand.find(c=>clear(c[0],c[1],t))||cand[0];
       x=Math.max(30,Math.min(W-30,x));y=Math.max(30,Math.min(H-30,y));
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="20" fill="#fff" stroke="${INK}" stroke-width="4"/><text x="${x.toFixed(1)}" y="${(y+9).toFixed(1)}" text-anchor="middle" font-family="Jua,sans-serif" font-size="26" fill="${INK}">${k+1}</text>`}).join('');
-    m+=`<text x="44" y="84" font-family="Jua,sans-serif" font-size="46" fill="${INK}">${L.ch} ${L.nm}</text>`;
+    m+=`${L.low?`<rect x="30" y="34" width="${(L.nm.length+2)*46+16}" height="66" rx="14" fill="#fffdf7"/>`:''}<text x="44" y="84" font-family="Jua,sans-serif" font-size="46" fill="${INK}">${L.ch} ${L.nm}</text>`;
   }
   if(sheet)m+=st.map(t=>`<circle cx="${t.S[0][0].toFixed(1)}" cy="${t.S[0][1].toFixed(1)}" r="${Math.min(22,half*.5).toFixed(1)}" fill="#3fbf5f" stroke="#fff" stroke-width="5"/>`+arrowSvg(arrowAt(t.S,0,half))).join('');
   else m+=`<g id="ink" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${Math.max(12,half*.38).toFixed(1)}"></g><g id="mark"><circle id="dot" class="pulse" r="${Math.min(26,half*.6).toFixed(1)}" fill="#3fbf5f" stroke="#fff" stroke-width="6"/><path id="arr" d="M16 0 L-10 -14 L-10 14Z" fill="#3fbf5f" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></g>`;
@@ -512,7 +557,7 @@ function renderNav(){
   const b=$('chips').querySelector('[aria-current=true]');
   if(b){const ch=$('chips');ch.scrollLeft=b.offsetLeft-ch.clientWidth/2+b.offsetWidth/2}
 }
-const go=(c,i)=>{save.c=c;save.i=i;store();build()};
+const go=(c,i)=>{save.c=c;save.cid=CATS[c].id;save.i=i;store();build()};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(+b.dataset.c,0)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b)go(save.c,+b.dataset.i)});
 $('next').addEventListener('click',()=>{let c=save.c,i=save.i+1;if(i>=CATS[c].lv.length){i=0;c=(c+1)%CATS.length}go(c,i)});
@@ -570,7 +615,7 @@ async function makeImage(mode){
     }
   }
   expName=`선따라가기_${mode==='four'?C.nm+'_묶음':C.nm+'_'+(L.kind==='glyph'?L.ch:L.nm).replace(/\s+/g,'')}${mode==='mine'?'_내그림':''}.png`;
-  expAscii=`line-trace-${C.id}-${mode==='four'?'set':L.kind==='glyph'&&/^[0-9A-Z]$/.test(L.ch)?L.ch:save.i+1}${mode==='mine'?'-drawing':''}.png`;
+  expAscii=`line-trace-${C.id}-${mode==='four'?'set':L.kind==='glyph'&&/^[0-9A-Za-z]$/.test(L.ch)?L.ch:save.i+1}${mode==='mine'?'-drawing':''}.png`;
   expBlob=await new Promise(r=>cv.toBlob(r,'image/png'));
   return cv.toDataURL('image/png');
 }
